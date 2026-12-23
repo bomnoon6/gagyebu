@@ -57,7 +57,8 @@
         (!q || d.memo.toLowerCase().includes(q)) &&
         (!isTx || !filter.cat || d.cat === filter.cat) &&
         (!filter.pay || (isTx ? d.pay === filter.pay : d.source === filter.pay || d.target === filter.pay)))
-      .sort((a, b) => b.data.date.localeCompare(a.data.date));
+      // 날짜 최신순, 같은 날짜는 나중에 입력한 것이 위
+      .sort((a, b) => b.data.date.localeCompare(a.data.date) || (b.data.seq || 0) - (a.data.seq || 0));
 
     const sum = f => rows.reduce((t, r) => t + (f(r.data) || 0), 0);
     const inGroup = g => d => (data.get(d.cat)?.data.group === g ? d.amount : 0);
@@ -197,11 +198,11 @@
   const field = (label, html) => `<label>${label}${html}</label>`;
   const numInput = (name, value, extra = "") => `<input name="${name}" type="number" step="any" inputmode="decimal" value="${esc(value)}" ${extra}>`;
 
-  function openForm(id) {
+  function openForm(id, keep, notice) {
     const isTx = tab === "실지출";
     const rec = data.get(id);
     const today = new Date().toLocaleDateString("sv");
-    const d = rec?.data ?? { date: today.startsWith(ym) ? today : `${ym}-01`, memo: "" };
+    const d = rec?.data ?? keep ?? { date: today.startsWith(ym) ? today : `${ym}-01`, memo: "" };
     const sign = data.get(d.cat)?.data.group === "income" ? 1 : -1;
     const refund = Boolean(d.amount) && Math.sign(d.amount) !== sign;
 
@@ -221,8 +222,10 @@
         field("캐시백·할인", numInput("cashback", d.cashback || "")));
 
     const dlg = $("#dlg");
-    dlg.innerHTML = `<form><h3>${tab} ${rec ? "수정" : "입력"}</h3>${fields}
-      <div class="end"><button type="button" data-close>취소</button><button class="primary">저장</button></div></form>`;
+    dlg.innerHTML = `<form><h3>${tab} ${rec ? "수정" : "입력"}</h3>
+      ${notice ? `<p class="sub" role="status">${esc(notice)}</p>` : ""}${fields}
+      <div class="end"><button type="button" data-close>${notice ? "닫기" : "취소"}</button>
+        ${rec ? "" : `<button value="more">저장 후 계속</button>`}<button class="primary">저장</button></div></form>`;
     dlg.querySelector("form").onsubmit = async e => {
       e.preventDefault();
       const f = Object.fromEntries(new FormData(e.target));
@@ -235,15 +238,21 @@
         next = { date: f.date, target: f.target, memo: f.memo.trim(), source: f.source,
           paid: 0 - Number(f.paid), charged: Number(f.charged), fee: Number(f.fee), cashback: Number(f.cashback) };
       }
+      next.seq = rec ? rec.data.seq : Date.now();
       const record = { id: rec?.id ?? crypto.randomUUID(), kind: isTx ? "tx" : "transfer", data: next };
       const ok = await run(async () => { await Store.put([record]); data.set(record.id, record); }, e.submitter);
-      if (ok) {
-        dlg.close();
-        if (!filter.all) ym = next.date.slice(0, 7); // 저장한 내역이 보이도록 이동
-        render();
-      }
+      if (!ok) return;
+      if (!filter.all) ym = next.date.slice(0, 7); // 저장한 내역이 보이도록 이동
+      render();
+      if (e.submitter?.value !== "more") return dlg.close();
+      // 날짜·세부항목·결제수단은 남기고 나머지는 비움
+      const kept = isTx
+        ? { date: next.date, cat: next.cat, pay: next.pay, memo: "" }
+        : { date: next.date, target: next.target, source: next.source, memo: "" };
+      openForm(undefined, kept, `저장했습니다: ${next.memo || nameOf(isTx ? next.cat : next.target)} ${won(Math.abs(isTx ? next.amount : next.paid))}원`);
+      dlg.querySelector("[name=memo]").focus();
     };
-    dlg.showModal();
+    if (!dlg.open) dlg.showModal();
   }
 
   // 실패하면 알려주고 false
@@ -255,8 +264,33 @@
   }
 
   // ---------- 데이터 ----------
+  // 엑셀에서 가져온 기록의 id는 "시트:행"에서 만든 UUID(v5)라서, 그걸로 원래 입력 순서를 되찾음
+  let excelOrder;
+  async function buildExcelOrder() {
+    const namespace = "6ba7b8119dad11d180b400c04fd430c8".match(/../g).map(h => parseInt(h, 16));
+    const uuid5 = async name => {
+      const bytes = new Uint8Array([...namespace, ...new TextEncoder().encode(name)]);
+      const h = new Uint8Array(await crypto.subtle.digest("SHA-1", bytes)).slice(0, 16);
+      h[6] = (h[6] & 0x0f) | 0x50;
+      h[8] = (h[8] & 0x3f) | 0x80;
+      return [...h].map(b => b.toString(16).padStart(2, "0")).join("").replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+    };
+    const jobs = [];
+    for (const kind of ["tx", "transfer"])
+      for (let month = 1; month <= 12; month++)
+        for (let row = 4; row < 300; row++)
+          jobs.push(uuid5(`gagyebu:${kind}:${month}:${row}`).then(id => [id, month * 1000 + row]));
+    return new Map(await Promise.all(jobs));
+  }
+
   async function load() {
-    data = new Map((await Store.all()).map(r => [r.id, r]));
+    const records = await Store.all();
+    const entries = records.filter(r => (r.kind === "tx" || r.kind === "transfer") && r.data.seq === undefined);
+    if (entries.length) {
+      excelOrder ||= await buildExcelOrder();
+      entries.forEach(r => (r.data.seq = excelOrder.get(r.id) ?? 0));
+    }
+    data = new Map(records.map(r => [r.id, r]));
   }
 
   async function importFile(file) {
