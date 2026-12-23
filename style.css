@@ -59,3 +59,32 @@ tr.over td{color:var(--out)}
 .line>b+span{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
 .acts{white-space:nowrap}
 .acts button{padding:4px 10px;font-size:12px}
+@media(max-width:640px){
+main{padding:10px}
+.card{padding:10px}
+nav{padding:0;overflow:visible}
+nav button{flex:1 1 auto;padding:8px 0;font-size:13px}
+table{white-space:normal;font-size:12px}
+th,td{padding:6px 3px}
+td.r{white-space:nowrap}
+input.amount{width:84px;padding:3px 5px}
+.stats{grid-template-columns:1fr 1fr;gap:8px}
+.stats .card{padding:10px}
+.big{font-size:18px}
+.cal{gap:2px}
+.cal div{padding:2px 1px;font-size:9px;letter-spacing:-.4px;white-space:nowrap;text-align:center}
+.accounts table,.accounts tbody{display:block}
+.accounts tr:first-child{display:none}
+.accounts tr.account{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.accounts tr.account td{border:0;padding:0;text-align:right}
+.accounts tr.account td:nth-child(1){grid-area:1/1;text-align:left;font-weight:700;font-size:14px}
+.accounts tr.account td:nth-child(5){grid-area:1/2}
+.accounts tr.account td:nth-child(2){grid-area:2/1;text-align:left;color:var(--sub)}
+.accounts tr.account td:nth-child(2)::before{content:"전월 "}
+.accounts tr.account td:nth-child(3){grid-area:2/2}
+.accounts tr.account td:nth-child(4){grid-area:3/2}
+.accounts tr.account td:nth-child(4)::before{content:"증감 ";color:var(--sub)}
+.accounts input.amount{width:140px}
+.compact table{font-size:10.5px;letter-spacing:-.3px}
+.compact th,.compact td{padding:6px 1px}
+}

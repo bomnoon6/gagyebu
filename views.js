@@ -113,9 +113,9 @@ window.Views = app => {
     const rows = balances(ym);
     return card("결제수단별 사용액과 혜택", payTable(usage(txs(ym), transfers(ym)))) +
       card(`상품권·선불 잔액 <span class="sub">설정에서 결제수단 '수정'으로 표시 여부를 바꿉니다</span>`,
-        table(["이름", "전월", "충전", "사용", "잔액"],
+        `<div class="compact">${table(["이름", "전월", "충전", "사용", "잔액"],
           rows.map(r => tr([esc(r.name), money(r.prev), won(r.inMonth), won(r.outMonth), money(r.now)])).join("") +
-          tr(["<b>합계</b>", won(sum(rows, r => r.prev)), won(sum(rows, r => r.inMonth)), won(sum(rows, r => r.outMonth)), `<b>${won(sum(rows, r => r.now))}</b>`])));
+          tr(["<b>합계</b>", won(sum(rows, r => r.prev)), won(sum(rows, r => r.inMonth)), won(sum(rows, r => r.outMonth)), `<b>${won(sum(rows, r => r.now))}</b>`]))}</div>`);
   }
 
   // ---------- 자산 ----------
@@ -134,26 +134,42 @@ window.Views = app => {
     const diff = (a, b) => (a === undefined || b === undefined ? "-" : money(b - a));
     const rows = list.map(x => tr([esc(x.name), x.prev === undefined ? "-" : won(x.prev),
       input(`data-balance="${esc(x.name)}" aria-label="${esc(x.name)} 잔액"`, x.now), diff(x.prev, x.now),
-      `<button data-aedit="${esc(x.name)}">수정</button> <button data-adel="${esc(x.name)}">삭제</button>`])).join("");
+      `<button data-aedit="${esc(x.name)}">수정</button> <button data-adel="${esc(x.name)}">삭제</button>`], "account")).join("");
 
     const has = key => list.some(x => x[key] !== undefined);
     const line = (label, names) => {
       const pick = list.filter(x => !names || names.includes(x.name));
       const a = has("prev") ? sum(pick, x => x.prev) : undefined;
       const b = has("now") ? sum(pick, x => x.now) : undefined;
-      return tr([`<b>${label}</b>`, a === undefined ? "-" : won(a), b === undefined ? "-" : `<b>${won(b)}</b>`, diff(a, b), ""]);
+      return tr([`<b>${label}</b>`, a === undefined ? "-" : won(a), b === undefined ? "-" : `<b>${won(b)}</b>`, diff(a, b), ""], "account total");
     };
     return card(`월말 잔액 <span class="sub">금액을 고치면 바로 저장됩니다. 부채는 앞에 - 를 붙입니다.</span>`,
-      table(["계좌", "전월", "이번 달", "증감", ""], rows + line("계좌 합계 (부채 차감)") + line("가용현금 (현금·CMA·예적금)", CASH)) +
+      `<div class="accounts">${table(["계좌", "전월", "이번 달", "증감", ""], rows + line("계좌 합계 (부채 차감)") + line("가용현금 (현금·CMA·예적금)", CASH))}</div>` +
       `<div class="end"><button data-aadd>+ 계좌 추가</button></div>`) +
       card("상품권·선불 잔액", `<div class="big">${money(sum(balances(ym), r => r.now))}</div>`);
   }
 
   // ---------- 연간 ----------
+  function yearNarrow(y, months, tx) {
+    const cell = list => { const v = sum(list, d => d.amount); return v ? won(v) : "-"; };
+    const columns = [...Object.keys(GROUPS).map(g => tx.filter(d => groupOf(d) === g)), tx.filter(d => groupOf(d))];
+    const monthly = months.map((m, i) => tr([`${i + 1}월`, ...columns.map(list => cell(list.filter(d => d.date.startsWith(m))))])).join("") +
+      tr(["<b>합계</b>", ...columns.map(list => `<b>${cell(list)}</b>`)], "subtotal");
+    const items = Object.entries(GROUPS).map(([g, label]) =>
+      sorted("cat").filter(c => c.data.group === g).map(c => {
+        const list = tx.filter(d => d.cat === c.id);
+        return list.length ? tr([esc(c.data.name), cell(list)]) : "";
+      }).join("") + tr([`<b>${label} 합계</b>`, `<b>${cell(tx.filter(d => groupOf(d) === g))}</b>`], "subtotal")).join("");
+    return card(`${y}년 월별`, `<div class="compact">${table(["월", "수입", "비소비성", "소비성", "남은 돈"], monthly)}</div>`) +
+      card(`${y}년 항목별 합계`, table(["항목", "합계"], items));
+  }
+
   function year(ym) {
     const y = ym.slice(0, 4);
     const months = Array.from({ length: 12 }, (_, i) => `${y}-${String(i + 1).padStart(2, "0")}`);
     const tx = txs(y);
+    const payments = card(`${y}년 결제수단별`, payTable(usage(tx, transfers(y))));
+    if (app.narrow()) return yearNarrow(y, months, tx) + payments;
     const line = (label, list, cls) => {
       const values = months.map(m => sum(list.filter(d => d.date.startsWith(m)), d => d.amount));
       return tr([label, ...values.map(v => (v ? won(v) : "-")), `<b>${won(sum(values, v => v))}</b>`], cls);
@@ -164,8 +180,7 @@ window.Views = app => {
         return list.length ? line(esc(c.data.name), list) : "";
       }).join("") + line(`<b>${label} 합계</b>`, tx.filter(d => groupOf(d) === g), "subtotal")).join("") +
       line("<b>남은 돈</b>", tx.filter(d => groupOf(d)));
-    return card(`${y}년 총정리`, table(["항목", ...months.map((_, i) => `${i + 1}월`), "합계"], rows)) +
-      card(`${y}년 결제수단별`, payTable(usage(tx, transfers(y))));
+    return card(`${y}년 총정리`, table(["항목", ...months.map((_, i) => `${i + 1}월`), "합계"], rows)) + payments;
   }
 
   // ---------- 저장 ----------

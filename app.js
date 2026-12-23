@@ -213,7 +213,7 @@
 
   const views = window.Views({
     $, esc, won, money, of, sorted, GROUPS, PAY_GROUPS: { credit: "신용카드", check: "체크카드", cash: "현금·상품권·선불" },
-    data: () => data, ym: () => ym, store: Store, render, run, dialog, load,
+    data: () => data, ym: () => ym, narrow: () => narrow.matches, store: Store, render, run, dialog, load,
     firstMonth: () => [...of("tx"), ...of("transfer")].map(r => r.data.date).sort()[0] ?? ym,
   });
 
@@ -432,7 +432,7 @@
   });
 
   // 화면 폭이 바뀌면(회전 등) 표 ↔ 목록 전환
-  narrow.addEventListener("change", () => { if ($("#list")) renderRows(); });
+  narrow.addEventListener("change", () => { if (!$("#app").classList.contains("hide")) render(); });
 
   // 다른 기기에서 바꾼 내용을 화면에 돌아올 때 반영
   document.addEventListener("visibilitychange", () => {
