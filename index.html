@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://*.supabase.co; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>가계부</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="lock">
+  <form id="lockform">
+    <div style="font-size:36px">🔒</div>
+    <h2 style="margin:0">가계부</h2>
+    <input id="email" type="email" placeholder="이메일" aria-label="이메일" autocomplete="username">
+    <input id="password" type="password" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password">
+    <button class="primary">열기</button>
+    <div id="lockmsg" class="sub" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <div class="bar">
+      <b>가계부 <span id="mode" class="sub"></span></b>
+      <div class="row">
+        <button id="prev" aria-label="이전 달">‹</button><b id="month"></b><button id="next" aria-label="다음 달">›</button>
+        <button id="reload" aria-label="새로 불러오기">↻</button>
+        <button id="relock">잠금</button>
+      </div>
+    </div>
+    <nav id="nav"></nav>
+  </header>
+  <main id="main"></main>
+</div>
+
+<dialog id="dlg"></dialog>
+<script src="config.js"></script>
+<script src="store.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

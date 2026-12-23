@@ -1,0 +1,44 @@
+:root{--bg:#f5f6f4;--card:#fff;--ink:#1d2420;--sub:#6b756f;--line:#e2e6e3;--accent:#1f6f54;--in:#1d5fb8;--out:#b8432f;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--bg:#131715;--card:#1c221f;--ink:#e8ece9;--sub:#98a39d;--line:#2d3531;--accent:#5cc29c;--in:#7fb0f5;--out:#f08d79}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "Pretendard","Malgun Gothic",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:6px 12px;white-space:nowrap}
+button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--card);font-weight:700}
+input,select{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px;width:100%}
+input[type=checkbox]{width:auto}
+.hide{display:none!important}
+#lock{min-height:100vh;display:grid;place-items:center;padding:20px}
+#lock form{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:32px;width:min(340px,100%);display:grid;gap:12px;text-align:center}
+header{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);z-index:2}
+.bar{max-width:1080px;margin:auto;padding:10px 12px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+.bar b{white-space:nowrap}
+.row{display:flex;gap:6px;align-items:center}
+nav{max-width:1080px;margin:auto;padding:0 8px;display:flex;overflow-x:auto}
+nav button{border:0;border-radius:0;background:none;color:var(--sub);border-bottom:3px solid transparent}
+nav button.on{color:var(--accent);border-color:var(--accent);font-weight:700}
+main{max-width:1080px;margin:auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;min-width:0}
+h3{margin:0 0 10px;font-size:15px}
+.sub{color:var(--sub);font-size:12px}
+.in{color:var(--in)}.out{color:var(--out)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--sub);font-weight:500;font-size:12px}
+.r{text-align:right}
+td button{padding:2px 8px;font-size:12px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tools>input,.tools>select{width:auto;flex:1 1 130px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(400px,94vw);padding:20px}
+dialog::backdrop{background:#0008}
+dialog label{display:block;margin-bottom:8px;font-size:12px;color:var(--sub)}
+dialog label input,dialog label select{font-size:14px;color:var(--ink)}
+.end{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));align-items:start;margin-bottom:8px}
+.grid .card{margin:0}
+.chip{display:flex;justify-content:space-between;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding:6px 0}
+.chip>span:first-child{min-width:0;overflow-wrap:anywhere}
+.chip button{padding:2px 8px;font-size:12px}
+@media(max-width:520px){.bar .sub{display:none}.bar button{padding:6px 9px}}
