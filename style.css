@@ -42,3 +42,13 @@ dialog label input,dialog label select{font-size:14px;color:var(--ink)}
 .chip>span:first-child{min-width:0;overflow-wrap:anywhere}
 .chip button{padding:2px 8px;font-size:12px}
 @media(max-width:520px){.bar .sub{display:none}.bar button{padding:6px 9px}}
+.stats{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));margin-bottom:12px}
+.stats .card{margin:0}
+.big{font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
+.grid.wide{grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr))}
+input.amount{width:110px;padding:3px 8px}
+tr.subtotal{background:var(--bg)}
+tr.over td{color:var(--out)}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal div{border:1px solid var(--line);border-radius:6px;padding:4px;min-height:48px;font-size:11px;overflow:hidden}
+.cal .none{background:var(--bg)}

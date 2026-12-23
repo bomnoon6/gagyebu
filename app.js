@@ -8,7 +8,7 @@
   const KINDS = ["cat", "pay", "tx", "transfer", "asset"];
 
   let data = new Map();
-  let tab = "실지출";
+  let tab = "월간";
   let ym = new Date().toLocaleDateString("sv").slice(0, 7);
   let filter = { q: "", cat: "", pay: "", all: false };
 
@@ -23,7 +23,7 @@
     $("#nav").innerHTML = TABS.map(t => `<button class="${t === tab ? "on" : ""}" data-tab="${t}">${t}</button>`).join("");
     if (tab === "실지출" || tab === "이전지출") renderList();
     else if (tab === "설정") renderSettings();
-    else $("#main").innerHTML = `<div class="card"><h3>${tab}</h3><p class="sub">다음 단계에서 만듭니다.</p></div>`;
+    else $("#main").innerHTML = views.screens[tab](ym);
   }
 
   const options = (list, selected, first) =>
@@ -133,6 +133,7 @@
     const current = rec?.data.group ?? group;
     const body = field("이름", `<input name="name" required maxlength="40" value="${esc(rec?.data.name)}">`) +
       field("구분", `<select name="group">${allowed.map(([g, l]) => `<option value="${g}" ${g === current ? "selected" : ""}>${l}</option>`).join("")}</select>`) +
+      (kind === "pay" ? `<label><input type="checkbox" name="balance" ${rec && views.tracked(rec) ? "checked" : ""}> 상품권·선불 잔액 관리</label>` : "") +
       (used ? `<p class="sub">입력된 ${used}건에도 바뀐 이름이 반영됩니다.</p>` : "");
 
     dialog(`${kind === "cat" ? "세부항목" : "결제수단·상품권"} ${rec ? "수정" : "추가"}`, body, "저장", async (f, button) => {
@@ -143,6 +144,7 @@
         ? { ...rec, data: { ...rec.data, name, group: f.group } }
         : { id: crypto.randomUUID(), kind, data: { name, group: f.group,
             order: Math.max(-1, ...of(kind).map(r => r.data.order)) + 1, ...(kind === "pay" && { opening: 0 }) } };
+      if (kind === "pay") record.data = { ...record.data, balance: Boolean(f.balance) };
       return run(async () => { await Store.put([record]); data.set(record.id, record); }, button);
     });
   }
@@ -184,6 +186,12 @@
         await remove();
       }, b));
   }
+
+  const views = window.Views({
+    $, esc, won, money, of, sorted, GROUPS, PAY_GROUPS: { credit: "신용카드", check: "체크카드", cash: "현금·상품권·선불" },
+    data: () => data, ym: () => ym, store: Store, render, run, dialog, load,
+    firstMonth: () => [...of("tx"), ...of("transfer")].map(r => r.data.date).sort()[0] ?? ym,
+  });
 
   // ---------- 입력·수정 ----------
   const field = (label, html) => `<label>${label}${html}</label>`;
@@ -341,6 +349,9 @@
       if (confirm(`${x.date} ${x.memo}\n이 내역을 삭제할까요? 되돌릴 수 없습니다.`) &&
           await run(async () => { await Store.del(d.del); data.delete(d.del); }, b)) renderRows();
     }
+    if ("aadd" in d) views.editAccount("");
+    if (d.aedit) views.editAccount(d.aedit);
+    if (d.adel) await views.deleteAccount(d.adel, b);
     if (d.cadd) { const [kind, group] = d.cadd.split(":"); openCategory(kind, group); }
     if (d.cedit) openCategory(data.get(d.cedit).kind, null, d.cedit);
     if (d.cdel) await deleteCategory(d.cdel, b);
@@ -356,6 +367,7 @@
   });
 
   document.addEventListener("change", e => {
+    views.change(e.target);
     if (e.target.id === "file" && e.target.files[0]) {
       importFile(e.target.files[0]);
       e.target.value = "";
@@ -364,7 +376,7 @@
 
   // 다른 기기에서 바꾼 내용을 화면에 돌아올 때 반영
   document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && Store.cloud() && !$("#app").classList.contains("hide") && !$("#dlg").open) reload();
+    if (!document.hidden && Store.cloud() && !$("#app").classList.contains("hide") && !$("#dlg").open && !document.activeElement?.matches("#main input")) reload();
   });
 
   // 시작: 로그인이 유지 중이면 새로고침해도 바로 열림
