@@ -52,3 +52,10 @@ tr.over td{color:var(--out)}
 .cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal div{border:1px solid var(--line);border-radius:6px;padding:4px;min-height:48px;font-size:11px;overflow:hidden}
 .cal .none{background:var(--bg)}
+.day{margin-top:14px;padding-bottom:4px;border-bottom:2px solid var(--line);color:var(--sub);font-size:12px;font-weight:700}
+.item{padding:8px 0;border-bottom:1px solid var(--line)}
+.line{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.line>b,.line>.sub{min-width:0;overflow-wrap:anywhere}
+.line>b+span{white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}
+.acts{white-space:nowrap}
+.acts button{padding:4px 10px;font-size:12px}

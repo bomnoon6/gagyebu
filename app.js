@@ -75,11 +75,12 @@
       isTx
         ? cell(d.date) + cell(d.memo) + cell(nameOf(d.cat)) + cell(nameOf(d.pay)) + `<td class="r">${money(d.amount)}</td>` + numCell(d.cashback)
         : cell(d.date) + cell(nameOf(d.target)) + cell(d.memo) + cell(nameOf(d.source)) + `<td class="r">${money(d.paid)}</td>` + numCell(d.charged) + numCell(d.fee) + numCell(d.cashback)
-    }<td class="r"><button data-edit="${esc(id)}">수정</button> <button data-del="${esc(id)}">삭제</button></td></tr>`).join("");
+    }<td class="r">${actions(id)}</td></tr>`).join("");
 
     $("#list").innerHTML = `<h3>${tab} ${rows.length}건</h3><p>${summary}</p>${
       rows.length
-        ? `<div class="scroll"><table><tr>${head.map(h => h.startsWith("r:") ? `<th class="r">${h.slice(2)}</th>` : `<th>${h}</th>`).join("")}</tr>${body}</table></div>`
+        ? narrow.matches ? mobileList(rows, isTx)
+        : `<div class="scroll"><table><tr>${head.map(h => h.startsWith("r:") ? `<th class="r">${h.slice(2)}</th>` : `<th>${h}</th>`).join("")}</tr>${body}</table></div>`
         : `<p class="sub">${data.size ? "해당하는 내역이 없습니다." : "데이터가 없습니다. 설정 탭에서 가져오기를 해주세요."}</p>`}`;
   }
 
@@ -96,6 +97,28 @@
         <div class="chip"><span>${esc(r.data.name)} <span class="sub">${uses(kind, r.id).length}건</span></span>
           <span class="row"><button data-cedit="${esc(r.id)}">수정</button><button data-cdel="${esc(r.id)}">삭제</button></span></div>`).join("")}
         <div class="end"><button data-cadd="${kind}:${g}">+ 추가</button></div></div>`).join("")}</div>`;
+  }
+
+  const actions = id => `<button data-edit="${esc(id)}">수정</button> <button data-del="${esc(id)}">삭제</button>`;
+
+  // 좁은 화면: 날짜별로 묶은 목록
+  const narrow = matchMedia("(max-width:640px)");
+  const dayLabel = date => `${Number(date.slice(5, 7))}월 ${Number(date.slice(8))}일 (${"일월화수목금토"[new Date(`${date}T00:00`).getDay()]})`;
+
+  function mobileList(rows, isTx) {
+    let last = "";
+    return rows.map(({ id, data: d }) => {
+      const head = d.date === last ? "" : `<div class="day">${filter.all ? `${d.date.slice(0, 4)}년 ` : ""}${dayLabel(d.date)}</div>`;
+      last = d.date;
+      const title = isTx ? d.memo || nameOf(d.cat) : nameOf(d.target) || "-";
+      const info = (isTx
+        ? [nameOf(d.cat), nameOf(d.pay), d.cashback && `캐시백 ${won(d.cashback)}`]
+        : [d.memo, nameOf(d.source), `적립 ${won(d.charged)}`, d.fee && `수수료 ${won(d.fee)}`, d.cashback && `캐시백 ${won(d.cashback)}`]
+      ).filter(Boolean).map(esc).join(" · ");
+      return `${head}<div class="item">
+        <div class="line"><b>${esc(title)}</b>${money(isTx ? d.amount : d.paid)}</div>
+        <div class="line"><span class="sub">${info}</span><span class="acts">${actions(id)}</span></div></div>`;
+    }).join("");
   }
 
   function renderSettings() {
@@ -407,6 +430,9 @@
       e.target.value = "";
     }
   });
+
+  // 화면 폭이 바뀌면(회전 등) 표 ↔ 목록 전환
+  narrow.addEventListener("change", () => { if ($("#list")) renderRows(); });
 
   // 다른 기기에서 바꾼 내용을 화면에 돌아올 때 반영
   document.addEventListener("visibilitychange", () => {
