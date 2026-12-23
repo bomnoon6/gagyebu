@@ -28,11 +28,13 @@
 
   const options = (list, selected, first) =>
     (first === undefined ? "" : `<option value="">${first}</option>`) +
-    list.map(r => `<option value="${esc(r.id)}" ${r.id === selected ? "selected" : ""}>${esc(r.data.name)}</option>`).join("");
+    list.map(r => `<option value="${esc(r.id)}" ${r.id === selected ? "selected" : ""}>${esc(r.data.name)}${r.data.disabled ? " (사용 안 함)" : ""}</option>`).join("");
 
   const catOptions = (selected, first) =>
     `<option value="">${first}</option>` + Object.entries(GROUPS).map(([g, label]) =>
       `<optgroup label="${label}">${options(sorted("cat").filter(c => c.data.group === g), selected)}</optgroup>`).join("");
+
+  const usablePays = current => sorted("pay").filter(p => !p.data.disabled || p.id === current);
 
   function renderList() {
     const isTx = tab === "실지출";
@@ -94,7 +96,7 @@
   function categoryCards(kind, title) {
     return `<h3>${title}</h3><div class="grid">${Object.entries(groupsOf(kind)).map(([g, label]) => `
       <div class="card"><h3>${label}</h3>${sorted(kind).filter(r => r.data.group === g).map(r => `
-        <div class="chip"><span>${esc(r.data.name)} <span class="sub">${uses(kind, r.id).length}건</span></span>
+        <div class="chip"><span class="${r.data.disabled ? "off" : ""}">${esc(r.data.name)} <span class="sub">${uses(kind, r.id).length}건${r.data.disabled ? " · 사용 안 함" : ""}</span></span>
           <span class="row"><button data-cedit="${esc(r.id)}">수정</button><button data-cdel="${esc(r.id)}">삭제</button></span></div>`).join("")}
         <div class="end"><button data-cadd="${kind}:${g}">+ 추가</button></div></div>`).join("")}</div>`;
   }
@@ -157,7 +159,8 @@
     const current = rec?.data.group ?? group;
     const body = field("이름", `<input name="name" required maxlength="40" value="${esc(rec?.data.name)}">`) +
       field("구분", `<select name="group">${allowed.map(([g, l]) => `<option value="${g}" ${g === current ? "selected" : ""}>${l}</option>`).join("")}</select>`) +
-      (kind === "pay" ? `<label><input type="checkbox" name="balance" ${rec && views.tracked(rec) ? "checked" : ""}> 상품권·선불 잔액 관리</label>` : "") +
+      (kind === "pay" ? `<label><input type="checkbox" name="balance" ${rec && views.tracked(rec) ? "checked" : ""}> 상품권·선불 잔액 관리</label>` +
+        `<label><input type="checkbox" name="disabled" ${rec?.data.disabled ? "checked" : ""}> 사용 안 함 (새 입력 목록에서 숨김)</label>` : "") +
       (used ? `<p class="sub">입력된 ${used}건에도 바뀐 이름이 반영됩니다.</p>` : "");
 
     dialog(`${kind === "cat" ? "세부항목" : "결제수단·상품권"} ${rec ? "수정" : "추가"}`, body, "저장", async (f, button) => {
@@ -168,7 +171,7 @@
         ? { ...rec, data: { ...rec.data, name, group: f.group } }
         : { id: crypto.randomUUID(), kind, data: { name, group: f.group,
             order: Math.max(-1, ...of(kind).map(r => r.data.order)) + 1, ...(kind === "pay" && { opening: 0 }) } };
-      if (kind === "pay") record.data = { ...record.data, balance: Boolean(f.balance) };
+      if (kind === "pay") record.data = { ...record.data, balance: Boolean(f.balance), disabled: Boolean(f.disabled) };
       return run(async () => { await Store.put([record]); data.set(record.id, record); }, button);
     });
   }
@@ -234,11 +237,11 @@
         field("세부항목", `<select name="cat" required>${catOptions(d.cat, "선택하세요")}</select>`) +
         field("금액", numInput("amount", d.amount === undefined ? "" : Math.abs(d.amount), 'required min="0"')) +
         `<label><input type="checkbox" name="refund" ${refund ? "checked" : ""}> 환불·취소·손실 (부호 반대로)</label>` +
-        field("결제수단", `<select name="pay">${options(sorted("pay"), d.pay, "없음")}</select>`) +
+        field("결제수단", `<select name="pay">${options(usablePays(d.pay), d.pay, "없음")}</select>`) +
         field("캐시백·할인", numInput("cashback", d.cashback || ""))
-      : field("상품권명 (충전 대상)", `<select name="target" required>${options(sorted("pay"), d.target, "선택하세요")}</select>`) +
+      : field("상품권명 (충전 대상)", `<select name="target" required>${options(usablePays(d.target), d.target, "선택하세요")}</select>`) +
         field("사용내역", `<input name="memo" value="${esc(d.memo)}">`) +
-        field("결제수단", `<select name="source" required>${options(sorted("pay"), d.source, "선택하세요")}</select>`) +
+        field("결제수단", `<select name="source" required>${options(usablePays(d.source), d.source, "선택하세요")}</select>`) +
         field("결제금액", numInput("paid", d.paid === undefined ? "" : 0 - d.paid, "required")) +
         field("실 적립금액", numInput("charged", d.charged ?? "", "required")) +
         field("수수료 (비용이면 앞에 -)", numInput("fee", d.fee || "")) +

@@ -88,3 +88,4 @@ input.amount{width:84px;padding:3px 5px}
 .compact table{font-size:10.5px;letter-spacing:-.3px}
 .compact th,.compact td{padding:6px 1px}
 }
+.chip>span.off{color:var(--sub)}
